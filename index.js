@@ -23,6 +23,11 @@ app.get("/", (req,res) => {
 app.get("/session", (req, res) => {
     res.send(req.session);
 });
+
+app.get("/logout", (req,res) => {
+    req.session.destroy()
+    res.send("Logged Out")
+})
 connectDB().then(() => {
     app.listen(process.env.PORT || 3000, () => {
         console.log("Server Started")

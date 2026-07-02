@@ -1,4 +1,5 @@
 const express = require("express");
+const authMiddleware = require("../middleware/authMiddleware")
 
 const router = express.Router();
 const authController = require("../controllers/authController")
@@ -10,8 +11,8 @@ router.get("/login", (req, res) => {
     res.render("login")
 })
 
-router.get("/dashboard", (req, res) => {
-    res.render("dashboard", { user: req.session.username })
+router.get("/dashboard", authMiddleware, (req, res) => {
+    res.render("dashboard", {username: req.session.username})
 })
 
 router.post("/register", authController.register)
