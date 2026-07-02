@@ -12,7 +12,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(sessionMiddleware);
 app.use(flash())
-app.use(helmet());
+app.use(helmet({
+    contentSecurityPolicy: false
+}));
 app.use((req, res, next) => {
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
@@ -25,24 +27,30 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
-    res.send("Secure Authentication System");
-});
-
-app.get("/session", (req, res) => {
-    res.send(req.session);
+    if (req.session.user_Id) {
+        return res.redirect("/dashboard");
+    }
+    res.redirect("/login");
 });
 
 app.get("/logout", (req, res) => {
     req.session.destroy((err) => {
 
-        if (err)
-            return res.status(500).send("Logout Failed");
+        if (err) {
+            req.flash("error", "Logout Failed");
+            return res.redirect("/dashboard");
+        }
 
         res.clearCookie("connect.sid");
 
         res.redirect("/login");
     })
 })
+
+app.use((req, res) => {
+    res.status(404).render("404");
+});
+
 connectDB().then(() => {
     app.listen(process.env.PORT || 3000, () => {
         console.log("Server Started")

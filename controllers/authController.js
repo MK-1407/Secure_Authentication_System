@@ -9,15 +9,15 @@ exports.login = async (req, res) => {
         const errors = validationResult(req);
 
         if (!errors.isEmpty()) {
-            return res.status(400).json({
-                errors: errors.array()
-            });
+            req.flash("error", errors.array()[0].msg);
+            return res.redirect("/login");
         }
         const { email, password } = req.body;
 
         const user = await User.findOne({ email });
         if (!user) {
-            return res.send("Invalid Email or Password")
+            req.flash("error", "Invalid Email or Password");
+            return res.redirect("/login");
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
@@ -32,22 +32,26 @@ exports.login = async (req, res) => {
             req.session.regenerate((err) => {
 
                 if (err) {
-                    return res.status(500).send("Session Error");
+                    req.flash("error", "Session Error");
+                    return res.redirect("/login");
                 }
 
                 req.session.user_Id = user._id;
 
                 req.session.username = user.username;
 
+                req.flash("success", "Login successful!");
                 return res.redirect("/dashboard");
 
             });
         } else {
-            return res.send("Invalid Email or Password")
+            req.flash("error", "Invalid Email or Password");
+            return res.redirect("/login");
         }
     } catch (error) {
-        res.status(500).send("Internal Server Error");
-        console.log(error)
+        req.flash("error", "Internal Server Error");
+        console.log(error);
+        return res.redirect("/login");
     }
 }
 
@@ -56,9 +60,8 @@ exports.register = async (req, res) => {
         const errors = validationResult(req);
 
         if (!errors.isEmpty()) {
-            return res.status(400).json({
-                errors: errors.array()
-            });
+            req.flash("error", errors.array()[0].msg);
+            return res.redirect("/register");
         }
         const { username, email, password } = req.body;
         const hashedPassword = await bcrypt.hash(password, 12);
@@ -66,7 +69,8 @@ exports.register = async (req, res) => {
         const existingUser = await User.findOne({ email });
 
         if (existingUser) {
-            return res.send("Email already registered")
+            req.flash("error", "Email already registered");
+            return res.redirect("/register");
         }
         const user = new User({
             username,
@@ -74,10 +78,12 @@ exports.register = async (req, res) => {
             password: hashedPassword
         })
         await user.save();
+        req.flash("success", "Registration successful! Please log in.");
         res.redirect("/login")
     } catch (error) {
         console.log(error)
-        res.status(500).send("Internal Server Error")
+        req.flash("error", "Internal Server Error");
+        res.redirect("/register")
     }
 }
 
@@ -113,9 +119,8 @@ exports.post2FASetup = async (req, res) => {
     });
 
     if (!verified) {
-
-        return res.send("Invalid OTP");
-
+        req.flash("error", "Invalid OTP");
+        return res.redirect("/2fa/setup");
     }
 
     user.twoFactorEnabled = true;
@@ -126,7 +131,8 @@ exports.post2FASetup = async (req, res) => {
 
     delete req.session.tempSecret;
 
-    res.send("2FA Enabled Successfully");
+    req.flash("success", "2FA Enabled Successfully");
+    res.redirect("/dashboard");
 
 };
 
@@ -152,8 +158,10 @@ exports.post2FAVerify = async (req, res) => {
 
         delete req.session.pending2FA;
 
+        req.flash("success", "Login successful!");
         res.redirect("/dashboard");
     } else {
-        res.send("Invalid Code")
+        req.flash("error", "Invalid Code");
+        res.redirect("/2fa/verify");
     }
 }
