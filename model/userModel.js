@@ -19,11 +19,20 @@ const UserSchema = mongoose.Schema(
         password: {
             type: String,
             required: true
+        },
+        twoFactorEnabled: {
+            type: Boolean,
+            default: false
+        },
+
+        twoFactorSecret: {
+            type: String
         }
     },
     {
         timestamps: true
-    }
+    },
+
 )
 
 module.exports = mongoose.model("User", UserSchema)
