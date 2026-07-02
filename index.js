@@ -6,9 +6,10 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const app = express();
 const PORT = process.env.PORT || 3000;
-
+const sessionMiddleware = require("./config/session")
 app.use(express.urlencoded({ extended: true} ));
 app.use(express.json());
+app.use(sessionMiddleware);
 app.use("/", authRoutes)
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -17,6 +18,10 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req,res) => {
     res.send("Secure Authentication System");
+});
+
+app.get("/session", (req, res) => {
+    res.send(req.session);
 });
 connectDB().then(() => {
     app.listen(process.env.PORT || 3000, () => {
